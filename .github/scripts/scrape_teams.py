@@ -49,12 +49,16 @@ def remove_bot_teams(names, bot_teams):
     ]
 
 
+def sort_team_names(names):
+    return sorted(names, key=str.casefold)
+
+
 def main():
     with urllib.request.urlopen(URL, timeout=15) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     names = extract_team_names(data)
     bot_teams = load_bot_teams()
-    filtered_names = remove_bot_teams(names, bot_teams)
+    filtered_names = sort_team_names(remove_bot_teams(names, bot_teams))
 
     print(f"Team names extracted: {len(names)}")
     print(f"Bot team names excluded: {len(names) - len(filtered_names)}")

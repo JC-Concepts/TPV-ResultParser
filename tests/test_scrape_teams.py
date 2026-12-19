@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".github" / "scripts"))
 
-from scrape_teams import extract_team_names, remove_bot_teams
+from scrape_teams import extract_team_names, remove_bot_teams, sort_team_names
 
 
 class TestScrapeTeams(unittest.TestCase):
@@ -29,6 +29,12 @@ class TestScrapeTeams(unittest.TestCase):
         self.assertEqual(
             remove_bot_teams(names, ["ampex", "Future Bot Team"]),
             ["Club One"],
+        )
+
+    def test_sorts_team_names_alphabetically_case_insensitive(self):
+        self.assertEqual(
+            sort_team_names(["Zonkify", "ampex", "Fujikai"]),
+            ["ampex", "Fujikai", "Zonkify"],
         )
 
 

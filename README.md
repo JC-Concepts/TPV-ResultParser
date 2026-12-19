@@ -51,6 +51,6 @@ Files are read and processed in browser memory. The app uses no GitHub token and
 
 ## Team list refresh
 
-A scheduled job updates the team list once a day from the TPV Hub site. Names in `bot_teams_list.json` are removed before the remaining names are saved to `teams_list.json` and published with the site. Add bot-team names to `bot_teams_list.json` to keep them out of the known official team names.
+A scheduled job updates the team list once a day from the TPV Hub site. Names in `bot_teams_list.json` are removed before the remaining names are sorted alphabetically, saved to `teams_list.json`, and published with the site. Add bot-team names to `bot_teams_list.json` to keep them out of the known official team names.
 
 The manually dispatched `process.yml` workflow is separate from the PWA and cannot receive a file selected in the browser.
