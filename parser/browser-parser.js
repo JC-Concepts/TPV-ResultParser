@@ -239,6 +239,7 @@ export function processCsvText(csvText, options = {}) {
   }
 
   const knownTeams = knownTeamLookup(options.knownTeams);
+  const knownBotTeams = knownTeamLookup(options.botTeams);
   const renameFrom = String(options.renameFrom ?? "").trim();
   const renameTo = String(options.renameTo ?? "").trim();
   if (Boolean(renameFrom) !== Boolean(renameTo)) {
@@ -247,9 +248,13 @@ export function processCsvText(csvText, options = {}) {
 
   const outputRows = [];
   const teamScores = [];
+  const botOnlyTeams = [];
   for (const [key, group] of groups) {
     const hasHuman = group.records.some((record) => !record.isBot);
-    if (!hasHuman) continue;
+    if (!hasHuman) {
+      if (group.originalName) botOnlyTeams.push(group.originalName);
+      continue;
+    }
 
     const firstHuman = group.records
       .filter((record) => !record.isBot)
@@ -286,15 +291,22 @@ export function processCsvText(csvText, options = {}) {
     );
   }
 
-  if (outputRows.length === 0) {
-    throw new Error("No teams with a human UID were found in the individual results.");
-  }
-
   teamScores.sort((left, right) => {
     const leftTime = Number.isFinite(left.time) ? left.time : Number.POSITIVE_INFINITY;
     const rightTime = Number.isFinite(right.time) ? right.time : Number.POSITIVE_INFINITY;
     return leftTime - rightTime || left.team.localeCompare(right.team);
   });
 
-  return { header, rows: outputRows, teamScores };
+  const newBotOnlyTeams =
+    knownBotTeams === null
+      ? botOnlyTeams
+      : botOnlyTeams.filter(
+          (team) => !knownBotTeams.has(normalizeKey(team)),
+        );
+  return {
+    header,
+    rows: outputRows,
+    teamScores,
+    botOnlyTeams: newBotOnlyTeams,
+  };
 }

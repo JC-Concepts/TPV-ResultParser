@@ -144,7 +144,17 @@
           </div>
 
           <p id="team-list-status" class="text-xs text-slate-500 dark:text-slate-400 mb-4" aria-live="polite">Loading the TPV team list…</p>
+          <p id="bot-team-list-status" class="text-xs text-slate-500 dark:text-slate-400 mb-4" aria-live="polite">Loading the bot team list…</p>
           <p id="process-status" class="min-h-6 text-sm text-slate-700 dark:text-slate-200 mb-4" role="status" aria-live="polite">Select a result file to begin.</p>
+
+          <section id="bot-team-detections" class="hidden mb-6 rounded-2xl border border-amber-400/50 bg-amber-50 p-5 text-slate-900 dark:bg-amber-950/30 dark:text-slate-100" aria-labelledby="bot-team-detections-title" aria-live="polite">
+            <h3 id="bot-team-detections-title" class="text-lg font-bold mb-2">Bot teams to add</h3>
+            <p id="bot-team-detections-note" class="text-sm mb-3"></p>
+            <ul id="bot-team-detections-list" class="list-disc pl-5 text-sm mb-4"></ul>
+            <p class="text-sm mb-2">Copy these entries and paste them before the closing <code>]</code> in <code>bot_teams_list.json</code>. Add a comma after the existing last entry if needed, then run <strong>Update TPV Team List</strong>.</p>
+            <pre id="bot-team-detections-snippet" class="overflow-x-auto rounded-xl bg-slate-900 p-3 text-sm text-white mb-3"></pre>
+            <button type="button" id="copy-bot-team-entries" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-900 font-bold hover:bg-amber-400 transition">Copy entries</button>
+          </section>
 
           <div class="mb-4">
             <label class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-2">Output Format</label>

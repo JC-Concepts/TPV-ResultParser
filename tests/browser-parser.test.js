@@ -80,6 +80,37 @@ test("reports a team without a third finisher as unscored", () => {
   assert.equal(score.rule, "Fewer than three finishers");
 });
 
+test("reports bot-only teams while omitting them from output rows", () => {
+  const csv = [
+    "OVERALL INDIVIDUAL RESULTS",
+    "Name,Team,Time,UID,Position",
+    "Bot 1,Ampex,100,Bot1,",
+    "Bot 2,Ampex,101,Bot2,",
+    "Human,Club One,110,UID-HUMAN,",
+    "Bot 3,Club One,111,Bot3,",
+  ].join("\n");
+
+  const result = processCsvText(csv, { knownTeams: [], botTeams: ["Roklit"] });
+  const teamColumn = result.header.indexOf("Team");
+
+  assert.deepEqual(result.botOnlyTeams, ["Ampex"]);
+  assert.ok(result.rows.every((row) => row[teamColumn] === "Team Human"));
+});
+
+test("does not report bot-only teams already in the bot team list", () => {
+  const csv = [
+    "OVERALL INDIVIDUAL RESULTS",
+    "Name,Team,Time,UID,Position",
+    "Bot 1,Ampex,100,Bot1,",
+    "Bot 2,Ampex,101,Bot2,",
+  ].join("\n");
+
+  const result = processCsvText(csv, { botTeams: ["ampex"] });
+
+  assert.deepEqual(result.rows, []);
+  assert.deepEqual(result.botOnlyTeams, []);
+});
+
 test("processes the raw sample into the upload-ready individual-results format", {
   skip: !sampleFilesAvailable,
 }, () => {

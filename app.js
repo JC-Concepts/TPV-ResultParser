@@ -8,6 +8,9 @@ import { readCsvInputs } from "./parser/browser-file-loader.js";
 
 const state = {
   knownTeams: null,
+  botTeams: null,
+  botOnlyCandidates: [],
+  pendingBotTeamEntries: [],
   races: new Map(),
   activeRace: null,
   lastBatchRaceNames: [],
@@ -21,6 +24,12 @@ const elements = {
   downloadButton: document.getElementById("download-button"),
   processStatus: document.getElementById("process-status"),
   teamListStatus: document.getElementById("team-list-status"),
+  botTeamListStatus: document.getElementById("bot-team-list-status"),
+  botTeamDetections: document.getElementById("bot-team-detections"),
+  botTeamDetectionsNote: document.getElementById("bot-team-detections-note"),
+  botTeamDetectionsList: document.getElementById("bot-team-detections-list"),
+  botTeamDetectionsSnippet: document.getElementById("bot-team-detections-snippet"),
+  copyBotTeamEntriesButton: document.getElementById("copy-bot-team-entries"),
   raceName: document.getElementById("raceName"),
   renameFrom: document.getElementById("renameFrom"),
   renameTo: document.getElementById("renameTo"),
@@ -82,6 +91,58 @@ function setStatus(message, isError = false) {
   elements.processStatus.textContent = message;
   elements.processStatus.classList.toggle("text-red-600", isError);
   elements.processStatus.classList.toggle("dark:text-red-400", isError);
+}
+
+function normalizedTeamName(value) {
+  return String(value ?? "").trim().toLocaleLowerCase();
+}
+
+function renderBotTeamDetections() {
+  const knownBotTeams = new Set(
+    (state.botTeams ?? []).map(normalizedTeamName),
+  );
+  const seen = new Set();
+  const newBotTeams = state.botOnlyCandidates.filter((team) => {
+    const key = normalizedTeamName(team);
+    if (!key || seen.has(key) || knownBotTeams.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  elements.botTeamDetections.classList.toggle("hidden", newBotTeams.length === 0);
+  state.pendingBotTeamEntries = newBotTeams;
+  if (newBotTeams.length === 0) {
+    elements.botTeamDetectionsList.replaceChildren();
+    elements.botTeamDetectionsSnippet.textContent = "";
+    return;
+  }
+
+  elements.botTeamDetectionsNote.textContent =
+    state.botTeams === null
+      ? "These teams contained only bot UIDs. The bot-team list is unavailable, so check whether any are already listed before adding them."
+      : "These teams contained only bot UIDs and are not in bot_teams_list.json:";
+  elements.botTeamDetectionsList.replaceChildren(
+    ...newBotTeams.map((team) => {
+      const item = document.createElement("li");
+      item.textContent = team;
+      return item;
+    }),
+  );
+  elements.botTeamDetectionsSnippet.textContent = newBotTeams
+    .map((team) => JSON.stringify(team))
+    .join(",\n");
+}
+
+async function copyBotTeamEntries() {
+  if (state.pendingBotTeamEntries.length === 0) return;
+  try {
+    await navigator.clipboard.writeText(
+      state.pendingBotTeamEntries.map((team) => JSON.stringify(team)).join(",\n"),
+    );
+    setStatus("Bot-team entries copied.");
+  } catch (error) {
+    setStatus(`Could not copy bot-team entries: ${error.message}`, true);
+  }
 }
 
 function updateButtons() {
@@ -291,6 +352,8 @@ async function processSelectedFiles() {
   state.processing = true;
   elements.downloadButton.disabled = true;
   state.lastBatchRaceNames = [];
+  state.botOnlyCandidates = [];
+  renderBotTeamDetections();
   updateButtons();
   setStatus("Reading and processing files locally…");
 
@@ -312,6 +375,7 @@ async function processSelectedFiles() {
           raceName: input.raceName,
           result: processCsvText(input.text, {
             knownTeams: state.knownTeams,
+            botTeams: state.botTeams,
             renameFrom,
             renameTo,
           }),
@@ -321,15 +385,19 @@ async function processSelectedFiles() {
       }
     });
 
-    for (const item of processed) {
+    state.botOnlyCandidates = processed.flatMap((item) => item.result.botOnlyTeams);
+    renderBotTeamDetections();
+
+    const resultsWithRiders = processed.filter((item) => item.result.rows.length > 0);
+    for (const item of resultsWithRiders) {
       appendRaceResult(item.raceName, item.result);
       state.activeRace = item.raceName;
     }
-    state.lastBatchRaceNames = processed.map((item) => item.raceName);
-    elements.downloadButton.disabled = false;
+    state.lastBatchRaceNames = resultsWithRiders.map((item) => item.raceName);
+    elements.downloadButton.disabled = resultsWithRiders.length === 0;
     renderResults();
 
-    const riderCount = processed.reduce(
+    const riderCount = resultsWithRiders.reduce(
       (total, item) => total + item.result.rows.length,
       0,
     );
@@ -337,9 +405,11 @@ async function processSelectedFiles() {
       state.knownTeams === null
         ? " The TPV team list could not be loaded, so unfamiliar team names were kept unchanged."
         : "";
-    setStatus(
-      `Processed ${csvInputs.length} CSV file${csvInputs.length === 1 ? "" : "s"} and ${riderCount} rider row${riderCount === 1 ? "" : "s"}.${teamWarning}`,
-    );
+    const resultStatus =
+      resultsWithRiders.length === 0
+        ? "No qualifying rider rows were found; bot-only teams were omitted."
+        : `Processed ${csvInputs.length} CSV file${csvInputs.length === 1 ? "" : "s"} and ${riderCount} rider row${riderCount === 1 ? "" : "s"}.`;
+    setStatus(`${resultStatus}${teamWarning}`);
   } catch (error) {
     setStatus(`Processing failed: ${error.message}`, true);
   } finally {
@@ -418,6 +488,28 @@ async function loadKnownTeams() {
   }
 }
 
+async function loadBotTeams() {
+  try {
+    const response = await fetch("./bot_teams_list.json", { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const teams = await response.json();
+    if (!Array.isArray(teams) || teams.some((team) => typeof team !== "string")) {
+      throw new Error("The bot team list has an unexpected format.");
+    }
+    state.botTeams = teams;
+    elements.botTeamListStatus.textContent =
+      `Loaded ${teams.length} bot team names for detection.`;
+    renderBotTeamDetections();
+  } catch (error) {
+    state.botTeams = null;
+    elements.botTeamListStatus.textContent =
+      `Bot team list unavailable (${error.message}); detected bot-only teams will be shown for review.`;
+    renderBotTeamDetections();
+  }
+}
+
 function handleFileSelection() {
   const files = [...elements.fileInput.files];
   if (files.length === 0) {
@@ -428,6 +520,8 @@ function handleFileSelection() {
     elements.fileName.textContent = `${files[0].name}, ${files[1].name} and ${files.length - 2} more`;
   }
   state.lastBatchRaceNames = [];
+  state.botOnlyCandidates = [];
+  renderBotTeamDetections();
   elements.downloadButton.disabled = true;
   setStatus(files.length ? "Ready to process locally." : "Select a result file to begin.");
   updateButtons();
@@ -443,8 +537,10 @@ document
 elements.fileInput.addEventListener("change", handleFileSelection);
 elements.processButton.addEventListener("click", processSelectedFiles);
 elements.downloadButton.addEventListener("click", downloadResults);
+elements.copyBotTeamEntriesButton.addEventListener("click", copyBotTeamEntries);
 
 initializeTheme();
 updateButtons();
 renderResults();
 loadKnownTeams();
+loadBotTeams();

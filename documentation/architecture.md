@@ -15,7 +15,7 @@ Prepare TrainingPeaks Virtual race results as upload-ready individual-result CSV
 
 ### Browser parser
 
-`parser/browser-parser.js` parses quoted CSV data, locates the `OVERALL INDIVIDUAL RESULTS` section, and ignores other sections. It retains all rows for a team containing at least one non-bot UID and excludes bot-only teams. Optional team renaming is applied before the official-team-list fallback. When the list is available, an unlisted team is named `Team FirstName LastName` using its fastest human finisher.
+`parser/browser-parser.js` parses quoted CSV data, locates the `OVERALL INDIVIDUAL RESULTS` section, and ignores other sections. It retains all rows for a team containing at least one non-bot UID and excludes bot-only teams. Bot-only team names absent from `bot_teams_list.json` are shown in the PWA with copyable JSON entries for manual addition. Optional team renaming is applied before the official-team-list fallback. When the list is available, an unlisted team is named `Team FirstName LastName` using its fastest human finisher.
 
 The parser returns two related views:
 
