@@ -11,7 +11,7 @@ TPV Result Parser is a static Progressive Web App for preparing TrainingPeaks Vi
 - Show team time-trial standings separately from the upload-ready individual rider CSV.
 - Download one race as a CSV, or multiple races as a ZIP of processed CSV files.
 - Keep processed race tabs in the open browser session. Reprocessing the same race name appends and sorts the rider rows.
-- Use the TPV team list refreshed by the scheduled GitHub Action.
+- Use the TPV team list refreshed by the scheduled GitHub Action. Bot teams listed in `bot_teams_list.json` are excluded from `teams_list.json`, so they receive the `Team FirstName LastName` fallback.
 
 ## Team standings scoring rules
 
@@ -50,6 +50,6 @@ Files are read and processed in browser memory. The app uses no GitHub token and
 
 ## Team list refresh
 
-A scheduled job updates the team list once a day from the TPV Hub site. The updated list is saved as `teams_list.json` and published with the site so the PWA can recognize official team names.
+A scheduled job updates the team list once a day from the TPV Hub site. Names in `bot_teams_list.json` are removed before the remaining names are saved to `teams_list.json` and published with the site. Add bot-team names to `bot_teams_list.json` to keep them out of the known official team names.
 
 The manually dispatched `process.yml` workflow is separate from the PWA and cannot receive a file selected in the browser.

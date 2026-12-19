@@ -26,7 +26,7 @@ The team-time-trial score is not written into the upload-ready CSV because that 
 
 ### Team list and deployment
 
-- `.github/workflows/update-teams.yml` refreshes `teams_list.json` from `https://tpvirtualhub.com/api/teams`.
+- `.github/workflows/update-teams.yml` refreshes `teams_list.json` from `https://tpvirtualhub.com/api/teams`, excluding names in `bot_teams_list.json`.
 - `.github/workflows/pages.yml` deploys the static app and republishes the site after a successful team-list refresh.
 - The PWA only fetches the public team-name JSON. It never receives or needs a GitHub credential.
 
