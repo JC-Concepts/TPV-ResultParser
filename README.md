@@ -10,6 +10,7 @@ TPV Result Parser is a static Progressive Web App for preparing TrainingPeaks Vi
 - Report bot-only team names not already in `bot_teams_list.json` after processing; add the suggested entries and rerun the team-list refresh to exclude them from `teams_list.json`.
 - Apply an optional team rename. If the official team list is available, unlisted teams are labeled `Team FirstName LastName` using the fastest human rider; listed team names stay unchanged.
 - Show team time-trial standings separately from the upload-ready individual rider CSV.
+- Display rider `Time` and `DeltaTime` values as `MM:SS.mmm` or `HH:MM:SS.mmm` in the Results page; downloaded CSV values remain unchanged.
 - Download one race as a CSV, or multiple races as a ZIP of processed CSV files.
 - Keep processed race tabs in the open browser session. Reprocessing the same race name appends and sorts the rider rows.
 - Use the TPV team list refreshed by the scheduled GitHub Action. Bot teams listed in `bot_teams_list.json` are excluded from `teams_list.json`, so they receive the `Team FirstName LastName` fallback.

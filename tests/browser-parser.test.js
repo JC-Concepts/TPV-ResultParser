@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
 import { readCsvInputs } from "../parser/browser-file-loader.js";
 import {
+  formatDuration,
   parseCsv,
   processCsvText,
   scoreTeam,
@@ -41,6 +42,13 @@ test("parses quoted CSV values, escaped quotes, and embedded newlines", () => {
     parseCsv(stringifyCsv([["Name", "Team"], ["Rider", "Team, One"]]))[1][1],
     "Team, One",
   );
+});
+
+test("formats durations for display with milliseconds and optional hours", () => {
+  assert.equal(formatDuration(3066.917), "51:06.917");
+  assert.equal(formatDuration(3661.2), "01:01:01.200");
+  assert.equal(formatDuration(-0.125), "-0:00.125");
+  assert.equal(formatDuration(Number.NaN), "—");
 });
 
 test("scores the third finisher when the human is within ten seconds", () => {

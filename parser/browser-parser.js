@@ -85,6 +85,24 @@ export function parseTimeSeconds(value) {
   return Number.isFinite(seconds) ? seconds : Number.NaN;
 }
 
+export function formatDuration(seconds) {
+  if (!Number.isFinite(seconds)) return "—";
+
+  const sign = seconds < 0 ? "-" : "";
+  const totalMilliseconds = Math.round(Math.abs(seconds) * 1000);
+  const wholeSeconds = Math.floor(totalMilliseconds / 1000);
+  const milliseconds = totalMilliseconds % 1000;
+  const hours = Math.floor(wholeSeconds / 3600);
+  const minutes = Math.floor((wholeSeconds % 3600) / 60);
+  const remainingSeconds = wholeSeconds % 60;
+  const fractional = String(milliseconds).padStart(3, "0");
+
+  if (hours > 0) {
+    return `${sign}${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}.${fractional}`;
+  }
+  return `${sign}${minutes}:${String(remainingSeconds).padStart(2, "0")}.${fractional}`;
+}
+
 function normalizeKey(value) {
   return String(value ?? "").trim().toLocaleLowerCase();
 }

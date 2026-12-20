@@ -23,6 +23,7 @@ The parser returns two related views:
 2. Team standings shown in the Results page. The normal score is the third finisher's time. If the top three are bots and the first human is more than 10 seconds behind the third finisher, the scoring place moves down one finisher at a time until the first human is within 10 seconds of that finisher. A team without a human finisher or at least three finishers is unscored.
 
 The team-time-trial score is not written into the upload-ready CSV because that file preserves the source individual-results schema.
+On the Results page, rider `Time` and `DeltaTime` values are formatted as `MM:SS.mmm` (or `HH:MM:SS.mmm` when hours are present); downloaded CSV rows retain their original values.
 
 ### Team list and deployment
 

@@ -1,4 +1,5 @@
 import {
+  formatDuration,
   parseTimeSeconds,
   processCsvText,
   scoreTeam,
@@ -290,21 +291,6 @@ function appendCell(row, value, className = "px-5 py-4") {
   row.append(cell);
 }
 
-function formatDuration(seconds) {
-  if (!Number.isFinite(seconds)) return "—";
-  const totalMilliseconds = Math.round(seconds * 1000);
-  const wholeSeconds = Math.floor(totalMilliseconds / 1000);
-  const milliseconds = totalMilliseconds % 1000;
-  const hours = Math.floor(wholeSeconds / 3600);
-  const minutes = Math.floor((wholeSeconds % 3600) / 60);
-  const remainingSeconds = wholeSeconds % 60;
-  const fractional = String(milliseconds).padStart(3, "0");
-  if (hours > 0) {
-    return `${hours}:${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}.${fractional}`;
-  }
-  return `${minutes}:${String(remainingSeconds).padStart(2, "0")}.${fractional}`;
-}
-
 function renderResults() {
   if (!state.races.has(state.activeRace)) {
     state.activeRace = [...state.races.keys()].sort((left, right) =>
@@ -328,10 +314,26 @@ function renderResults() {
     cell.textContent = column;
     elements.resultsHeader.append(cell);
   }
+  const durationColumns = new Set(
+    race.header.reduce((columns, column, index) => {
+      const normalized = column.trim().toLocaleLowerCase().replace(/[^a-z]/g, "");
+      if (normalized === "time" || normalized === "deltatime") {
+        columns.push(index);
+      }
+      return columns;
+    }, []),
+  );
   for (const values of race.rows) {
     const row = document.createElement("tr");
     row.className = "hover:bg-slate-100 dark:hover:bg-white/5 transition";
-    values.forEach((value) => appendCell(row, value));
+    values.forEach((value, index) =>
+      appendCell(
+        row,
+        durationColumns.has(index) && String(value ?? "").trim() !== ""
+          ? formatDuration(parseTimeSeconds(value))
+          : value,
+      ),
+    );
     elements.resultsBody.append(row);
   }
 
