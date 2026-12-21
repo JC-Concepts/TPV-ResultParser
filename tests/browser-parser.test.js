@@ -88,6 +88,30 @@ test("reports a team without a third finisher as unscored", () => {
   assert.equal(score.rule, "Fewer than three finishers");
 });
 
+test("counts teams only when a human finishes the full race distance", () => {
+  const csv = [
+    "OVERALL INDIVIDUAL RESULTS",
+    "Position,Name,Team,Time,Distance,UID",
+    "1,Human Finisher,Qualified Team,100,1000,UID-HUMAN",
+    "2,Bot 1,Qualified Team,101,1000,Bot1",
+    "3,Bot 2,Qualified Team,102,1000,Bot2",
+    "DNF,Human DNF,Axion Racing,50,500,UID-DNF",
+    "DNF,Bot DNF,Axion Racing,60,700,Bot3",
+    "4,Human Short,Short Distance Team,110,900,UID-SHORT",
+    "5,Bot 1,Short Distance Team,111,1000,Bot4",
+    "6,Bot 2,Short Distance Team,112,1000,Bot5",
+  ].join("\n");
+
+  const result = processCsvText(csv, { knownTeams: null });
+  const teamColumn = result.header.indexOf("Team");
+
+  assert.deepEqual(
+    result.teamScores.map((score) => score.team),
+    ["Qualified Team"],
+  );
+  assert.ok(result.rows.some((row) => row[teamColumn] === "Axion Racing"));
+});
+
 test("reports bot-only teams while omitting them from output rows", () => {
   const csv = [
     "OVERALL INDIVIDUAL RESULTS",

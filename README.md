@@ -22,8 +22,8 @@ TPV Result Parser is a static Progressive Web App for preparing TrainingPeaks Vi
   - Check whether the first human is within 10 seconds of the third bot.
   - If yes: use the third finisher's time.
   - If no: remove the leading bot(s) one by one until the first human is within 10 seconds of the selected bot; use that bot's time.
+- A team is included in standings only when at least one human is not marked DNF and finished the full race distance (the distance completed by finishers).
 - Unscored cases:
-  - No human finisher.
   - Fewer than three finishers.
 - Team names: names found in the TPV team list (`teams_list.json`) stay unchanged; names not in that list become `Team FirstName LastName`.
 - The downloadable CSV preserves the original individual-results columns and all qualifying riders; standings are shown in the PWA.
@@ -38,7 +38,7 @@ flowchart TD
   E --> F{First human within 10s of selected bot?}
   F -->|No| E
   F -->|Yes| G[Score = selected bot time]
-  H[No human finisher or < 3 finishers] --> I[Unscored]
+  H[< 3 finishers, with a full-distance human] --> I[Unscored]
   J[Team name check] --> K{Name in teams_list.json?}
   K -->|Yes| L[Keep original team name]
   K -->|No| M[Rename to Team FirstName LastName]

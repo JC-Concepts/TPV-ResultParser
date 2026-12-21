@@ -122,6 +122,7 @@ function getColumnIndices(header) {
     name: normalized.indexOf("name"),
     team: normalized.indexOf("team"),
     time: normalized.indexOf("time"),
+    distance: normalized.indexOf("distance"),
     uid: normalized.indexOf("uid"),
     position: normalized.indexOf("position"),
   };
@@ -140,14 +141,19 @@ function compareRecords(left, right) {
   return leftTime - rightTime || left.sourceIndex - right.sourceIndex;
 }
 
-export function scoreTeam(team, riders) {
+export function scoreTeam(team, riders, totalDistance = null) {
   const finishers = riders
-    .filter((rider) => Number.isFinite(rider.time) && !rider.isDnf)
+    .filter(
+      (rider) =>
+        Number.isFinite(rider.time) &&
+        !rider.isDnf &&
+        (totalDistance === null || rider.distance === totalDistance),
+    )
     .sort(compareRecords);
   const humanFinishers = finishers.filter((rider) => !rider.isBot);
 
   if (humanFinishers.length === 0) {
-    return { team, time: null, scoringRider: "", rule: "No human finisher" };
+    return null;
   }
   if (finishers.length < 3) {
     return { team, time: null, scoringRider: "", rule: "Fewer than three finishers" };
@@ -243,9 +249,19 @@ export function processCsvText(csvText, options = {}) {
       name: row[columns.name].trim(),
       team: row[columns.team].trim(),
       time: parseTimeSeconds(row[columns.time]),
+      distance:
+        columns.distance === -1 || !row[columns.distance].trim()
+          ? Number.NaN
+          : Number(row[columns.distance]),
       isDnf: /^DNF\b/i.test(position),
     });
   }
+
+  const maxDistance = records.reduce(
+    (max, record) => Math.max(max, record.distance),
+    Number.NEGATIVE_INFINITY,
+  );
+  const totalDistance = Number.isFinite(maxDistance) ? maxDistance : null;
 
   const groups = new Map();
   for (const record of records) {
@@ -295,18 +311,19 @@ export function processCsvText(csvText, options = {}) {
       outputRows.push(outputRow);
     }
 
-    teamScores.push(
-      scoreTeam(
-        outputTeam,
-        group.records.map((record) => ({
-          isBot: record.isBot,
-          isDnf: record.isDnf,
-          name: record.name,
-          sourceIndex: record.sourceIndex,
-          time: record.time,
-        })),
-      ),
+    const score = scoreTeam(
+      outputTeam,
+      group.records.map((record) => ({
+        isBot: record.isBot,
+        isDnf: record.isDnf,
+        distance: record.distance,
+        name: record.name,
+        sourceIndex: record.sourceIndex,
+        time: record.time,
+      })),
+      totalDistance,
     );
+    if (score !== null) teamScores.push(score);
   }
 
   teamScores.sort((left, right) => {

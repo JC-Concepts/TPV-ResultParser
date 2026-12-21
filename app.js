@@ -202,6 +202,7 @@ function recomputeTeamScores(header, rows) {
   const nameColumn = normalizedHeader.indexOf("name");
   const teamColumn = normalizedHeader.indexOf("team");
   const timeColumn = normalizedHeader.indexOf("time");
+  const distanceColumn = normalizedHeader.indexOf("distance");
   const uidColumn = normalizedHeader.indexOf("uid");
   const positionColumn = normalizedHeader.indexOf("position");
   const groups = new Map();
@@ -217,11 +218,24 @@ function recomputeTeamScores(header, rows) {
       name: row[nameColumn] ?? "",
       sourceIndex,
       time: parseTimeSeconds(row[timeColumn]),
+      distance:
+        distanceColumn === -1 || !(row[distanceColumn] ?? "").trim()
+          ? Number.NaN
+          : Number(row[distanceColumn]),
     });
   });
 
+  const maxDistance = [...groups.values()]
+    .flatMap(({ riders }) => riders.map((rider) => rider.distance))
+    .reduce(
+      (max, distance) => Math.max(max, distance),
+      Number.NEGATIVE_INFINITY,
+    );
+  const totalDistance = Number.isFinite(maxDistance) ? maxDistance : null;
+
   return [...groups.values()]
-    .map(({ team, riders }) => scoreTeam(team, riders))
+    .map(({ team, riders }) => scoreTeam(team, riders, totalDistance))
+    .filter((score) => score !== null)
     .sort((left, right) => {
       const leftTime = Number.isFinite(left.time) ? left.time : Number.POSITIVE_INFINITY;
       const rightTime = Number.isFinite(right.time) ? right.time : Number.POSITIVE_INFINITY;
